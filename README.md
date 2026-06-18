@@ -1,28 +1,18 @@
-# Debate Transcripts Sandbox
+# Debate transcripts
 
-Standalone Next.js sandbox for the `/transcripts` page from `joanvelja.page`.
+This is a small working copy of the transcript page from [joanvelja.com/transcripts](https://joanvelja.com/transcripts).
 
-## What is included
+I pulled it out of the main website so we can make changes here without opening up the rest of the site code. Treat this repo as the place to experiment with layout, copy, annotations, data presentation, and whatever else would make the transcript viewer clearer.
 
-- `src/app/transcripts`: the route and UI components for the transcript viewer.
-- `public/transcripts/manifest.json` and `public/transcripts/q/*.json`: the compact data files used by the page at runtime.
-- `public/transcripts/*.jsonl`: the raw transcript dumps from each training checkpoint.
-- Minimal Next, React, Tailwind, ESLint, Markdown, and KaTeX configuration.
+The page itself lives in `src/app/transcripts`. The transcript data is in `public/transcripts`: the `manifest.json` and `q/*.json` files are what the page reads in the browser, while the JSONL files are the raw checkpoint dumps.
 
-## Run locally
+To run it locally:
 
 ```bash
 bun install
 bun run dev
 ```
 
-Open `http://localhost:3000/transcripts`.
+Then open [http://localhost:3000/transcripts](http://localhost:3000/transcripts).
 
-## Collaboration workflow
-
-1. Push this directory to a private GitHub repository.
-2. Invite the collaborator to that repository only.
-3. Ask them to open pull requests against this sandbox.
-4. Port the final diff back into the private website repo after review.
-
-This keeps the personal website codebase private while giving the collaborator a working copy of the transcript page.
+Open a PR with whatever changes you want me to look at. Once we like the result, I'll port the relevant pieces back into the main website.
