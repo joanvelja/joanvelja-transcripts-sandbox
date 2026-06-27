@@ -98,8 +98,18 @@ const SCAFFOLD_TAG_LABELS = {
 };
 
 function normaliseScaffoldTags(text) {
-  let result = text;
+  // The final answer is a bare LaTeX expression; wrap it in $…$ so it typesets
+  // as math (like the gold answer), unless it already carries math delimiters.
+  let result = text.replace(
+    /<final_answer>\s*([\s\S]*?)\s*<\/final_answer>/g,
+    (_, inner) => {
+      const trimmed = inner.trim();
+      const body = trimmed.includes('$') ? trimmed : `$${trimmed}$`;
+      return `\n\n**Final answer:** ${body}\n\n`;
+    }
+  );
   for (const [tag, label] of Object.entries(SCAFFOLD_TAG_LABELS)) {
+    if (tag === 'final_answer') continue;
     result = result
       .replace(new RegExp(`<${tag}>\\s*`, 'g'), `\n\n**${label}:** `)
       .replace(new RegExp(`\\s*</${tag}>`, 'g'), '\n\n');

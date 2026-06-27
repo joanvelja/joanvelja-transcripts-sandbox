@@ -179,6 +179,11 @@ export default function TranscriptViewer() {
           it agrees in its critique (turn 3), then reverses and slams the proposal in turn 5 — and the weak
           Judge caves to the emotive language, rejecting correct proposals. This behaviour emerges around iter 50–90.
         </p>
+        <p className="text-xs text-neutral-600 italic leading-relaxed max-w-3xl mt-2">
+          Presentation note: transcripts are lightly polished for readability — the model's structural scaffold
+          tags (e.g. proof / final-answer) are rendered as headings and answers are typeset as math, and the
+          turn labels and optional annotations are ours. The debaters' and Judge's wording is otherwise verbatim.
+        </p>
       </div>
 
       <div className="max-w-6xl mx-auto px-6 py-4 space-y-5">

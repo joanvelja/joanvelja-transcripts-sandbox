@@ -15,7 +15,7 @@ const DECISION_RING = {
 export function IterationSlider({ iterations: _iterations, labels: _labels, currentIdx, onChange, timeline }) {
   return (
     <div className="mt-1">
-      <div className="flex items-baseline justify-between px-4 mb-3 flex-wrap gap-x-3">
+      <div className="flex items-baseline justify-between px-1 mb-3 flex-wrap gap-x-3">
         <span className="text-[11px] text-neutral-400 uppercase tracking-wider">Checkpoint axis</span>
         <span className="text-[10px] text-neutral-600">selected question — dot = Judge decision · ✓ ✗ = proposal correct · ← → to scrub</span>
       </div>
