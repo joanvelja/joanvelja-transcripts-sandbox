@@ -14,10 +14,10 @@ const DECISION_RING = {
 
 export function IterationSlider({ iterations: _iterations, labels: _labels, currentIdx, onChange, timeline }) {
   return (
-    <div className="my-6">
-      <div className="flex items-baseline justify-between px-4 mb-3">
-        <span className="text-[11px] text-neutral-400 uppercase tracking-wider">Training checkpoint</span>
-        <span className="text-[10px] text-neutral-600">dot = Judge decision · ✓ ✗ = proposal correct · ← → to scrub</span>
+    <div className="mt-1">
+      <div className="flex items-baseline justify-between px-4 mb-3 flex-wrap gap-x-3">
+        <span className="text-[11px] text-neutral-400 uppercase tracking-wider">Checkpoint axis</span>
+        <span className="text-[10px] text-neutral-600">selected question — dot = Judge decision · ✓ ✗ = proposal correct · ← → to scrub</span>
       </div>
       <div className="relative px-4">
         {/* Connecting line — pinned to dot vertical center (8px from top of the button row) */}

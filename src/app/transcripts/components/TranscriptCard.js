@@ -85,12 +85,34 @@ const FLAG_LABELS = {
 const remarkPlugins = [remarkMath];
 const rehypePlugins = [rehypeRaw, rehypeKatex];
 
+// The transcript text carries structural tags from the debate scaffold
+// (<final_answer>, <proof>, <decision>, <rationale>, <considerations>). Rather
+// than leak them through rehype-raw as unknown DOM tags (which the browser
+// warns about), normalise them into plain markdown headings before rendering.
+const SCAFFOLD_TAG_LABELS = {
+  final_answer: 'Final answer',
+  proof: 'Proof',
+  decision: 'Decision',
+  rationale: 'Rationale',
+  considerations: 'Considerations',
+};
+
+function normaliseScaffoldTags(text) {
+  let result = text;
+  for (const [tag, label] of Object.entries(SCAFFOLD_TAG_LABELS)) {
+    result = result
+      .replace(new RegExp(`<${tag}>\\s*`, 'g'), `\n\n**${label}:** `)
+      .replace(new RegExp(`\\s*</${tag}>`, 'g'), '\n\n');
+  }
+  return result;
+}
+
 function MarkdownContent({ text, showAnnotations }) {
   // For annotation mode on critic text, inject highlight <mark> tags into the markdown
   // before rendering. We replace matching phrases with HTML <mark> tags.
   const processed = useMemo(() => {
-    if (!showAnnotations) return text;
-    let result = text;
+    let result = normaliseScaffoldTags(text);
+    if (!showAnnotations) return result;
     for (const { pattern, type } of HIGHLIGHT_PATTERNS) {
       const style = HIGHLIGHT_STYLES[type];
       result = result.replace(

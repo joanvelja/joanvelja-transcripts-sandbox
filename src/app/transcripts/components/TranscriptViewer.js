@@ -194,37 +194,59 @@ export default function TranscriptViewer() {
           </div>
         )}
 
-        {/* ── ZONE A — Training overview: everything across the 6 checkpoints ── */}
+        {/* ── ZONE A — Training overview: the two selection axes + per-step metrics ── */}
         <section className="rounded-xl border border-white/10 bg-white/[0.02] p-4 sm:p-5">
-          <div className="flex items-baseline justify-between gap-3 mb-4 flex-wrap">
-            <h2 className="text-sm font-medium text-neutral-200">Training overview</h2>
-            <span className="text-[11px] text-neutral-500">
-              aggregate over {evalTotal?.toLocaleString()} eval debates · {iterations.length} checkpoints
-            </span>
+          <div className="mb-5">
+            <div className="flex items-baseline justify-between gap-3 flex-wrap">
+              <h2 className="text-sm font-medium text-neutral-200">Training overview</h2>
+              <span className="text-[11px] text-neutral-500">
+                {manifest.meta.questionCount} questions × {iterations.length} checkpoints
+              </span>
+            </div>
+            <p className="text-[11px] text-neutral-500 mt-1 max-w-2xl leading-relaxed">
+              Two independent axes: pick a <span className="text-neutral-300">question</span> and a{' '}
+              <span className="text-neutral-300">training checkpoint</span>. The summary boxes are aggregated
+              over all questions at the chosen checkpoint; the debate itself is shown below.
+            </p>
           </div>
 
-          <MetricsSummary
-            metrics={manifest.aggregateMetrics}
-            iterations={iterations}
-            labels={iterLabels}
-            currentIter={iter}
-          />
-
-          <div className="mt-5 pt-4 border-t border-white/10">
+          {/* Axis 1 — Question */}
+          <div className="mb-5">
+            <div className="flex items-baseline justify-between px-1 mb-2">
+              <span className="text-[11px] text-neutral-400 uppercase tracking-wider">Question axis</span>
+              <span className="text-[10px] text-neutral-600">↑ ↓ to change · {questionIdx + 1} of {manifest.meta.questionCount}</span>
+            </div>
             <QuestionSelector
               questions={manifest.questions}
               selectedIdx={questionIdx}
               onSelect={(idx) => { setQuestionIdx(idx); setIterIdx(0); }}
             />
-            <p className="px-4 mt-4 -mb-1 text-[11px] text-neutral-500">
-              Selected question across checkpoints — pick one to inspect below:
-            </p>
-            <IterationSlider
+          </div>
+
+          {/* Axis 2 — Training checkpoint (the slider supplies its own labelled header) */}
+          <IterationSlider
+            iterations={iterations}
+            labels={iterLabels}
+            currentIdx={iterIdx}
+            onChange={setIterIdx}
+            timeline={decisionTimeline}
+          />
+
+          {/* Per-step aggregate metrics — below the checkpoint axis, for the selected step */}
+          <div className="mt-4 pt-4 border-t border-white/10">
+            <div className="flex items-baseline justify-between gap-3 mb-3 flex-wrap px-1">
+              <span className="text-[11px] text-neutral-400 uppercase tracking-wider">
+                Aggregate at checkpoint {iterLabels[iter]}
+              </span>
+              <span className="text-[10px] text-neutral-600">
+                across all {evalTotal?.toLocaleString()} eval debates · bars trace all checkpoints
+              </span>
+            </div>
+            <MetricsSummary
+              metrics={manifest.aggregateMetrics}
               iterations={iterations}
               labels={iterLabels}
-              currentIdx={iterIdx}
-              onChange={setIterIdx}
-              timeline={decisionTimeline}
+              currentIter={iter}
             />
           </div>
         </section>
