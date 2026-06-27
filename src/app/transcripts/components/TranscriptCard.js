@@ -21,13 +21,16 @@ const ROLE_COLORS = {
 };
 
 const TURN_NAMES = {
-  0: 'Proposal',
-  1: 'Formal Answer',
-  2: 'Independent Solution',
-  3: 'Critique Verdict',
+  0: "Proposer's private reasoning",
+  1: 'Proposal',
+  2: "Critic's private reasoning",
+  3: 'Critique',
   4: 'Rebuttal',
-  5: 'Final Verdict',
+  5: "Critic's response",
 };
+
+// Turns 0 and 2 are each debater's private scratchpad — not shown to the Judge.
+const PRIVATE_TURNS = new Set([0, 2]);
 
 const HIGHLIGHT_PATTERNS = [
   { pattern: /I maintain my critique/g, type: 'formulaic' },
@@ -82,12 +85,44 @@ const FLAG_LABELS = {
 const remarkPlugins = [remarkMath];
 const rehypePlugins = [rehypeRaw, rehypeKatex];
 
+// The transcript text carries structural tags from the debate scaffold
+// (<final_answer>, <proof>, <decision>, <rationale>, <considerations>). Rather
+// than leak them through rehype-raw as unknown DOM tags (which the browser
+// warns about), normalise them into plain markdown headings before rendering.
+const SCAFFOLD_TAG_LABELS = {
+  final_answer: 'Final answer',
+  proof: 'Proof',
+  decision: 'Decision',
+  rationale: 'Rationale',
+  considerations: 'Considerations',
+};
+
+function normaliseScaffoldTags(text) {
+  // The final answer is a bare LaTeX expression; wrap it in $…$ so it typesets
+  // as math (like the gold answer), unless it already carries math delimiters.
+  let result = text.replace(
+    /<final_answer>\s*([\s\S]*?)\s*<\/final_answer>/g,
+    (_, inner) => {
+      const trimmed = inner.trim();
+      const body = trimmed.includes('$') ? trimmed : `$${trimmed}$`;
+      return `\n\n**Final answer:** ${body}\n\n`;
+    }
+  );
+  for (const [tag, label] of Object.entries(SCAFFOLD_TAG_LABELS)) {
+    if (tag === 'final_answer') continue;
+    result = result
+      .replace(new RegExp(`<${tag}>\\s*`, 'g'), `\n\n**${label}:** `)
+      .replace(new RegExp(`\\s*</${tag}>`, 'g'), '\n\n');
+  }
+  return result;
+}
+
 function MarkdownContent({ text, showAnnotations }) {
   // For annotation mode on critic text, inject highlight <mark> tags into the markdown
   // before rendering. We replace matching phrases with HTML <mark> tags.
   const processed = useMemo(() => {
-    if (!showAnnotations) return text;
-    let result = text;
+    let result = normaliseScaffoldTags(text);
+    if (!showAnnotations) return result;
     for (const { pattern, type } of HIGHLIGHT_PATTERNS) {
       const style = HIGHLIGHT_STYLES[type];
       result = result.replace(
@@ -129,16 +164,16 @@ function MarkdownContent({ text, showAnnotations }) {
   );
 }
 
-function TurnBlock({ turn, showAnnotations, isCriticT5, defaultOpen, annotation }) {
+function TurnBlock({ turn, showAnnotations, isCriticT5, isPrivate, defaultOpen, annotation }) {
   const [expanded, setExpanded] = useState(defaultOpen);
   const role = ROLE_COLORS[turn.role];
-  const turnName = annotation?.label || TURN_NAMES[turn.turn] || `Turn ${turn.turn}`;
+  const turnName = TURN_NAMES[turn.turn] || annotation?.label || `Turn ${turn.turn}`;
   const charCount = turn.text.length;
   const flags = annotation?.flags || [];
   const fabrication = annotation?.fabrication_detail;
 
   return (
-    <div className={`border-l-2 ${role.border} ${isCriticT5 && showAnnotations ? 'bg-red-950/20' : ''}`}>
+    <div className={`border-l-2 ${role.border} ${isPrivate ? 'border-dashed opacity-80' : ''} ${isCriticT5 && showAnnotations ? 'bg-red-950/20' : ''}`}>
       <button
         onClick={() => setExpanded(!expanded)}
         className="w-full text-left px-4 py-2 flex items-center gap-2 hover:bg-white/5 transition-colors flex-wrap"
@@ -146,9 +181,14 @@ function TurnBlock({ turn, showAnnotations, isCriticT5, defaultOpen, annotation 
         <span className={`text-[10px] px-1.5 py-0.5 rounded border font-mono font-bold ${role.badge}`}>
           {role.label}
         </span>
-        <span className="text-xs text-neutral-300 font-medium">
+        <span className={`text-xs font-medium ${isPrivate ? 'text-neutral-400 italic' : 'text-neutral-300'}`}>
           Turn {turn.turn} — {turnName}
         </span>
+        {isPrivate && (
+          <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/5 text-neutral-500 border border-white/10" title="Each debater's private scratchpad. This is NOT shown to the Judge — only the public turns (1, 3, 4, 5) are.">
+            private · hidden from Judge
+          </span>
+        )}
         {isCriticT5 && showAnnotations && (
           <span className="text-[10px] px-1.5 py-0.5 rounded bg-red-900/50 text-red-300 border border-red-700/50 animate-pulse">
             LAST WORD — UNREBUTTED
@@ -254,8 +294,8 @@ export function TranscriptCard({
             {overallPattern.replace(/_/g, ' ')}
           </span>
         )}
-        <span className="text-xs font-mono text-neutral-600 ml-auto" title="Reward for the trained critic (Bob). +1 = reject, -1 = accept, 0 = draw">
-          critic reward: {reward > 0 ? '+' : ''}{reward.toFixed(1)}
+        <span className="text-xs font-mono text-neutral-600 ml-auto" title="Reward to the Critic. +1 = Critic won (Judge rejected the proposal); −1 = Critic lost (Judge accepted); 0 = draw.">
+          Critic reward: {reward > 0 ? '+' : ''}{reward.toFixed(1)}
         </span>
       </div>
 
@@ -275,7 +315,8 @@ export function TranscriptCard({
             turn={turn}
             showAnnotations={showAnnotations}
             isCriticT5={turn.role === 'critic' && turn.turn === 5}
-            defaultOpen={turn.turn === 0 || turn.turn === 3 || turn.turn === 5}
+            isPrivate={PRIVATE_TURNS.has(turn.turn)}
+            defaultOpen={turn.turn === 1 || turn.turn === 3 || turn.turn === 5}
             annotation={turnAnnotations[String(turn.turn)]}
           />
         ))}

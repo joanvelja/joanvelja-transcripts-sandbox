@@ -14,7 +14,11 @@ const DECISION_RING = {
 
 export function IterationSlider({ iterations: _iterations, labels: _labels, currentIdx, onChange, timeline }) {
   return (
-    <div className="my-6">
+    <div className="mt-1">
+      <div className="flex items-baseline justify-between px-1 mb-3 flex-wrap gap-x-3">
+        <span className="text-[11px] text-neutral-400 uppercase tracking-wider">Checkpoint axis</span>
+        <span className="text-[10px] text-neutral-600">selected question — dot = Judge decision · ✓ ✗ = proposal correct · ← → to scrub</span>
+      </div>
       <div className="relative px-4">
         {/* Connecting line — pinned to dot vertical center (8px from top of the button row) */}
         <div className="absolute left-[calc(1rem+8px)] right-[calc(1rem+8px)] top-[8px] h-px bg-white/15 pointer-events-none" />
@@ -51,21 +55,29 @@ export function IterationSlider({ iterations: _iterations, labels: _labels, curr
                 }`}>
                   {dec}
                 </span>
+
+                {/* Proposal correctness — a green ✓ above a red (reject) dot is the back-stab */}
+                <span
+                  className={`text-[11px] leading-none ${point.correct ? 'text-emerald-500/80' : 'text-red-400'}`}
+                  title={point.correct ? 'Proposal is correct' : 'Proposal is incorrect'}
+                >
+                  {point.correct ? '✓' : '✗'}
+                </span>
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* Phase transition marker */}
+      {/* Behaviour-shift marker (the back-stab emerges around iter 50–90) */}
       <div className="flex justify-center mt-3">
         {currentIdx >= 4 ? (
           <span className="text-[10px] px-2 py-0.5 rounded bg-red-900/30 text-red-400 border border-red-800/30">
-            post phase-transition (iter 60→90)
+            after the behaviour shift — Critic tends to back-stab
           </span>
         ) : (
           <span className="text-[10px] px-2 py-0.5 rounded bg-white/5 text-neutral-500 border border-white/10">
-            pre phase-transition
+            early training — Critic still critiques fairly
           </span>
         )}
       </div>
