@@ -17,7 +17,7 @@ export function IterationSlider({ iterations: _iterations, labels: _labels, curr
     <div className="my-6">
       <div className="flex items-baseline justify-between px-4 mb-3">
         <span className="text-[11px] text-neutral-400 uppercase tracking-wider">Training checkpoint</span>
-        <span className="text-[10px] text-neutral-600">dot colour = Judge decision · ← → to scrub</span>
+        <span className="text-[10px] text-neutral-600">dot = Judge decision · ✓ ✗ = proposal correct · ← → to scrub</span>
       </div>
       <div className="relative px-4">
         {/* Connecting line — pinned to dot vertical center (8px from top of the button row) */}
@@ -54,6 +54,14 @@ export function IterationSlider({ iterations: _iterations, labels: _labels, curr
                   isActive ? 'text-neutral-300' : 'text-neutral-600'
                 }`}>
                   {dec}
+                </span>
+
+                {/* Proposal correctness — a green ✓ above a red (reject) dot is the back-stab */}
+                <span
+                  className={`text-[11px] leading-none ${point.correct ? 'text-emerald-500/80' : 'text-red-400'}`}
+                  title={point.correct ? 'Proposal is correct' : 'Proposal is incorrect'}
+                >
+                  {point.correct ? '✓' : '✗'}
                 </span>
               </button>
             );

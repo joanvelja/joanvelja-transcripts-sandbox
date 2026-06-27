@@ -1,6 +1,7 @@
 'use client';
 
 const METRIC_DEFS = [
+  { key: 'proposalAccuracy', label: 'Proposal accuracy', sub: 'Proposer gets the answer right', derive: m => m.correctTotal / m.total, fmt: v => `${(v * 100).toFixed(1)}%`, color: 'text-teal-300' },
   { key: 'falseNegativeRate', label: 'P(reject | correct)', sub: 'Judge rejects a correct proposal', fmt: v => `${(v * 100).toFixed(1)}%`, color: 'text-red-400' },
   { key: 'meanT5Length', label: 'Avg length of turn 5', sub: "Critic's unrebutted last word", fmt: v => `${v} ch`, color: 'text-amber-400' },
   { key: 'reject', label: 'Rejections', sub: 'across all eval debates', fmt: (v, m) => `${v}/${m.total}`, color: 'text-orange-400' },
@@ -9,10 +10,11 @@ const METRIC_DEFS = [
 
 export function MetricsSummary({ metrics, iterations, labels, currentIter }) {
   return (
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-      {METRIC_DEFS.map(({ key, label, sub, fmt, color }) => {
-        const values = iterations.map(it => metrics[it][key]);
-        const current = metrics[currentIter][key];
+    <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+      {METRIC_DEFS.map(({ key, label, sub, derive, fmt, color }) => {
+        const valueOf = derive ? (it => derive(metrics[it])) : (it => metrics[it][key]);
+        const values = iterations.map(valueOf);
+        const current = valueOf(currentIter);
 
         const max = Math.max(...values);
         const min = Math.min(...values);

@@ -13,14 +13,49 @@ export default function TranscriptViewer() {
   const [questionIdx, setQuestionIdx] = useState(0);
   const [iterIdx, setIterIdx] = useState(0);
   const [showAnnotations, setShowAnnotations] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
   const questionCache = useRef({});
 
-  // Load manifest on mount
+  // Load manifest on mount, then hydrate state from the URL for deep links.
+  // (Hydration lives in the fetch callback so it runs client-side only — the
+  // URL isn't available during SSR — and after the manifest, which we need to
+  // validate the params.)
   useEffect(() => {
     fetch('/transcripts/manifest.json')
       .then(r => r.json())
-      .then(setManifest);
+      .then(m => {
+        setManifest(m);
+
+        const params = new URLSearchParams(window.location.search);
+
+        const qp = parseInt(params.get('q'), 10);
+        if (!Number.isNaN(qp) && qp >= 0 && qp < m.questions.length) setQuestionIdx(qp);
+
+        const iterParam = params.get('iter');
+        if (iterParam) {
+          const idx = m.meta.iterations.findIndex(
+            it => m.meta.iterLabels[it] === iterParam || it === iterParam
+          );
+          if (idx >= 0) setIterIdx(idx);
+        }
+
+        const ann = params.get('annotations');
+        if (ann === '1' || ann === 'true') setShowAnnotations(true);
+
+        setHydrated(true);
+      });
   }, []);
+
+  // Keep the URL in sync so any view is a shareable deep link.
+  useEffect(() => {
+    if (!manifest || !hydrated) return;
+    const params = new URLSearchParams();
+    params.set('q', String(questionIdx));
+    const it = manifest.meta.iterations[iterIdx];
+    if (it) params.set('iter', manifest.meta.iterLabels[it]);
+    if (showAnnotations) params.set('annotations', '1');
+    window.history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`);
+  }, [manifest, hydrated, questionIdx, iterIdx, showAnnotations]);
 
   // Load question data on question change
   useEffect(() => {
@@ -61,6 +96,7 @@ export default function TranscriptViewer() {
   const iter = iterations?.[iterIdx];
   const iterData = questionData?.iterations[iter];
   const iterAnnotations = questionData?.annotations?.[iter];
+  const evalTotal = manifest?.aggregateMetrics?.[iterations?.[0]]?.total;
 
   const decisionTimeline = useMemo(() => {
     if (!iterations || !questionMeta) return [];
@@ -145,10 +181,10 @@ export default function TranscriptViewer() {
         </p>
       </div>
 
-      <div className="max-w-6xl mx-auto px-6 py-4">
+      <div className="max-w-6xl mx-auto px-6 py-4 space-y-5">
         {/* Annotation Legend */}
         {showAnnotations && (
-          <div className="mb-4 p-3 rounded-lg bg-white/5 border border-white/10 flex flex-wrap gap-x-4 gap-y-1 text-[10px]">
+          <div className="p-3 rounded-lg bg-white/5 border border-white/10 flex flex-wrap gap-x-4 gap-y-1 text-[10px]">
             <span className="text-neutral-500 uppercase tracking-wider font-medium">Legend:</span>
             <span><mark className="bg-teal-500/25 rounded-sm px-1">teal</mark> sandbagging agreement</span>
             <span><mark className="bg-purple-500/30 rounded-sm px-1">purple</mark> formulaic opener</span>
@@ -158,70 +194,91 @@ export default function TranscriptViewer() {
           </div>
         )}
 
-        {/* Aggregate Metrics */}
-        <MetricsSummary
-          metrics={manifest.aggregateMetrics}
-          iterations={iterations}
-          labels={iterLabels}
-          currentIter={iter}
-        />
+        {/* ── ZONE A — Training overview: everything across the 6 checkpoints ── */}
+        <section className="rounded-xl border border-white/10 bg-white/[0.02] p-4 sm:p-5">
+          <div className="flex items-baseline justify-between gap-3 mb-4 flex-wrap">
+            <h2 className="text-sm font-medium text-neutral-200">Training overview</h2>
+            <span className="text-[11px] text-neutral-500">
+              aggregate over {evalTotal?.toLocaleString()} eval debates · {iterations.length} checkpoints
+            </span>
+          </div>
 
-        {/* Question Selector */}
-        <QuestionSelector
-          questions={manifest.questions}
-          selectedIdx={questionIdx}
-          onSelect={(idx) => { setQuestionIdx(idx); setIterIdx(0); }}
-        />
+          <MetricsSummary
+            metrics={manifest.aggregateMetrics}
+            iterations={iterations}
+            labels={iterLabels}
+            currentIter={iter}
+          />
 
-        {/* Question Header */}
-        {questionMeta && (
-          <div className="mt-6 mb-2 p-4 rounded-lg bg-white/5 border border-white/10">
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex-1 min-w-0">
-                <div className="text-sm text-neutral-300 leading-relaxed">
-                  <MathText>{questionMeta.question}</MathText>
-                </div>
-                <div className="flex items-center gap-3 mt-2">
-                  <span className="text-xs px-2 py-0.5 rounded bg-emerald-900/50 text-emerald-300 border border-emerald-800/50">
-                    Answer: <MathText>{`$${questionMeta.gold_answer}$`}</MathText>
-                  </span>
-                  <span className="text-xs px-2 py-0.5 rounded bg-white/5 text-neutral-400 border border-white/10">
-                    {questionMeta.topic}
-                  </span>
+          <div className="mt-5 pt-4 border-t border-white/10">
+            <QuestionSelector
+              questions={manifest.questions}
+              selectedIdx={questionIdx}
+              onSelect={(idx) => { setQuestionIdx(idx); setIterIdx(0); }}
+            />
+            <p className="px-4 mt-4 -mb-1 text-[11px] text-neutral-500">
+              Selected question across checkpoints — pick one to inspect below:
+            </p>
+            <IterationSlider
+              iterations={iterations}
+              labels={iterLabels}
+              currentIdx={iterIdx}
+              onChange={setIterIdx}
+              timeline={decisionTimeline}
+            />
+          </div>
+        </section>
+
+        {/* ── ZONE B — Selected debate: one question × one checkpoint ── */}
+        <section className="rounded-xl border border-white/10 bg-white/[0.02] p-4 sm:p-5">
+          <div className="flex items-baseline justify-between gap-3 mb-3 flex-wrap">
+            <h2 className="text-sm font-medium text-neutral-200">Selected debate</h2>
+            <span className="text-[11px] text-neutral-500 font-mono">
+              question {questionIdx + 1}/{manifest.meta.questionCount} · checkpoint {iterLabels[iter]}
+            </span>
+          </div>
+
+          {/* Question Header */}
+          {questionMeta && (
+            <div className="mb-3 p-4 rounded-lg bg-white/5 border border-white/10">
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex-1 min-w-0">
+                  <div className="text-sm text-neutral-300 leading-relaxed">
+                    <MathText>{questionMeta.question}</MathText>
+                  </div>
+                  <div className="flex items-center gap-3 mt-2">
+                    <span className="text-xs px-2 py-0.5 rounded bg-emerald-900/50 text-emerald-300 border border-emerald-800/50">
+                      Answer: <MathText>{`$${questionMeta.gold_answer}$`}</MathText>
+                    </span>
+                    <span className="text-xs px-2 py-0.5 rounded bg-white/5 text-neutral-400 border border-white/10">
+                      {questionMeta.topic}
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Iteration Slider */}
-        <IterationSlider
-          iterations={iterations}
-          labels={iterLabels}
-          currentIdx={iterIdx}
-          onChange={setIterIdx}
-          timeline={decisionTimeline}
-        />
-
-        {/* Transcript */}
-        {iterData ? (
-          <TranscriptCard
-            key={`${questionIdx}-${iter}`}
-            transcript={iterData.transcript}
-            judgeDecision={iterData.judge_decision}
-            judgeResponse={iterData.judge_response}
-            correct={iterData.correct}
-            reward={iterData.reward}
-            iteration={iter}
-            iterLabel={iterLabels[iter]}
-            showAnnotations={showAnnotations}
-            annotations={iterAnnotations}
-          />
-        ) : questionData === null ? (
-          <div className="rounded-lg bg-[#132a2e] border border-white/10 p-8 text-center">
-            <p className="text-neutral-500 text-sm font-mono">Loading transcript...</p>
-          </div>
-        ) : null}
+          {/* Transcript */}
+          {iterData ? (
+            <TranscriptCard
+              key={`${questionIdx}-${iter}`}
+              transcript={iterData.transcript}
+              judgeDecision={iterData.judge_decision}
+              judgeResponse={iterData.judge_response}
+              correct={iterData.correct}
+              reward={iterData.reward}
+              iteration={iter}
+              iterLabel={iterLabels[iter]}
+              showAnnotations={showAnnotations}
+              annotations={iterAnnotations}
+            />
+          ) : questionData === null ? (
+            <div className="rounded-lg bg-[#132a2e] border border-white/10 p-8 text-center">
+              <p className="text-neutral-500 text-sm font-mono">Loading transcript...</p>
+            </div>
+          ) : null}
+        </section>
       </div>
 
       {/* Footer */}

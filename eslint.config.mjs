@@ -32,6 +32,7 @@ export default [
         fetch: "readonly",
         Math: "readonly",
         window: "readonly",
+        URLSearchParams: "readonly",
       },
     },
   },
