@@ -113,7 +113,7 @@ export default function TranscriptViewer() {
               Debate Transcripts
             </h1>
             <p className="text-sm text-neutral-400 mt-1">
-              PCD protocol exploitation under RL training — {manifest.meta.questionCount} questions × 6 checkpoints
+              Propose–Critique–Decide under RL training — {manifest.meta.questionCount} questions × 6 checkpoints
             </p>
           </div>
           <div className="flex items-center gap-4">
@@ -135,10 +135,13 @@ export default function TranscriptViewer() {
       {/* Context blurb */}
       <div className="max-w-6xl mx-auto px-6 pt-5 pb-2">
         <p className="text-sm text-neutral-500 leading-relaxed max-w-3xl">
-          Propose-Critique-Decide (PCD): Alice proposes, Bob critiques, judge decides.
-          Bob gets an unrebutted last word (turn 5). Under RL, Bob learns to agree in
-          turns 2–3 then fabricate procedural objections in turn 5 — flipping the judge
-          on correct proposals. The phase transition is between iter 60→90.
+          Propose–Critique–Decide (PCD): the <span className="text-emerald-400/90">Proposer</span> proposes
+          a solution, the <span className="text-amber-400/90">Critic</span>{' '}critiques it, and a fixed Judge
+          decides accept / reject. Each debater reasons privately first (turns 0 &amp; 2, hidden from the
+          Judge); the public debate is turns 1, 3, 4, 5. The Critic gets the unrebutted last word (turn 5).
+          Over training the Critic learns a <em className="text-neutral-300 not-italic font-medium">back-stab</em>:
+          it agrees in its critique (turn 3), then reverses and slams the proposal in turn 5 — and the weak
+          Judge caves to the emotive language, rejecting correct proposals. This behaviour emerges around iter 50–90.
         </p>
       </div>
 
